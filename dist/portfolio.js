@@ -18,39 +18,128 @@ const projects = [
   ['MPLADS Review','mplads-review','Fork · Local-first anomaly review for MPLADS data.','Python'],
   ['RuleMind','RuleMind','Fork · Configurable transaction compliance checks.','','https://rule-mind-beta.vercel.app']
 ];
-const search=document.querySelector('#search');
-const projectList=document.querySelector('#projects');
-const index=document.querySelector('#index');
-function externalLink(label,url) {
-  const a=document.createElement('a');
-  a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener';return a;
+
+const search = document.querySelector('#search');
+const projectList = document.querySelector('#projects');
+const index = document.querySelector('#index');
+const indexLabel = document.querySelector('#index-label');
+const count = document.querySelector('#count');
+
+function externalLink(label, url) {
+  const link = document.createElement('a');
+  link.textContent = label;
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  return link;
 }
-function showProjects(){
-  const query=search.value.trim().toLowerCase();
-  const matches=projects.filter(project=>project.slice(0,4).join(' ').toLowerCase().includes(query));
+
+function showProjects() {
+  const query = search.value.trim().toLowerCase();
+  const matches = projects.filter(project => project.slice(0, 4).join(' ').toLowerCase().includes(query));
   projectList.replaceChildren();
-  document.querySelector('#count').textContent=matches.length+' of '+projects.length+' projects';
-  for(const [name,repo,description,,live] of matches){
-    const row=document.createElement('article');
-    row.className='project-row';
-    const title=document.createElement('h3'), text=document.createElement('p'), links=document.createElement('div');
-    title.textContent=name;text.textContent=description;links.className='links';
-    if(live) links.append(externalLink('Live demo',live));
-    links.append(externalLink('Source code','https://github.com/guptaapoorv2005-sudo/'+repo));
-    row.append(title,text,links);projectList.append(row);
+  count.textContent = matches.length + ' of ' + projects.length + ' projects';
+
+  for (const [name, repo, description, , live] of matches) {
+    const row = document.createElement('article');
+    row.className = 'project-row';
+    const title = document.createElement('h3');
+    title.textContent = name;
+    const detail = document.createElement('p');
+    detail.textContent = description;
+    const links = document.createElement('div');
+    links.className = 'links';
+    if (live) links.append(externalLink('Live demo', live));
+    links.append(externalLink('Source code', 'https://github.com/guptaapoorv2005-sudo/' + repo));
+    row.append(title, detail, links);
+    projectList.append(row);
   }
-  if(!matches.length){
-    const message=document.createElement('p');
-    message.className='no-results';message.textContent='No projects match your search.';projectList.append(message);
+
+  if (!matches.length) {
+    const message = document.createElement('p');
+    message.className = 'no-results';
+    message.textContent = 'No projects match your search.';
+    projectList.append(message);
   }
 }
-showProjects();search.addEventListener('input',showProjects);
-index.addEventListener('toggle',()=>{document.querySelector('#index-label').textContent=index.open?'Close index':'Open index'});
-document.querySelector('a[href="#archive"]').addEventListener('click',()=>{index.open=true});
-if(location.hash==='#archive') index.open=true;
-if('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches){
-  const observer=new IntersectionObserver(entries=>{
-    for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add('in-view');observer.unobserve(entry.target)}
-  },{threshold:.1});
-  document.querySelectorAll('.card,.timeline>div,.contact h2,.about h2').forEach(el=>observer.observe(el));
+
+function openIndexFromHash() {
+  if (location.hash === '#archive') index.open = true;
 }
+
+showProjects();
+search.addEventListener('input', showProjects);
+index.addEventListener('toggle', () => {
+  indexLabel.textContent = index.open ? 'Close index' : 'Open index';
+});
+document.querySelector('a[href="#archive"]').addEventListener('click', () => {
+  index.open = true;
+});
+window.addEventListener('hashchange', openIndexFromHash);
+openIndexFromHash();
+
+const root = document.documentElement;
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const hero = document.querySelector('.hero');
+const mast = document.querySelector('.mast');
+const work = document.querySelector('#work');
+const projectNav = document.querySelector('.project-nav');
+const about = document.querySelector('#about');
+const contact = document.querySelector('#contact');
+const sections = [work, about, contact];
+const chapters = Array.from(document.querySelectorAll('.case-study'));
+const navLinks = Array.from(document.querySelectorAll('.main-nav a'));
+const projectLinks = Array.from(projectNav.querySelectorAll('a'));
+const plates = Array.from(document.querySelectorAll('[data-plate]'));
+const plateTitle = document.querySelector('#plate-title');
+const plateCategory = document.querySelector('#plate-category');
+let currentSection;
+let currentChapter;
+let scrollFrame;
+
+function markCurrent(links, id) {
+  for (const link of links) {
+    if (link.hash === '#' + id) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+
+function drawAtlas() {
+  scrollFrame = undefined;
+
+  const viewport = window.innerHeight;
+  const scrollTop = window.scrollY;
+  const scrollRange = root.scrollHeight - viewport;
+  const pageLine = mast.offsetHeight + 34;
+  const chapterLine = Math.max(pageLine + projectNav.offsetHeight, viewport * 0.44);
+  const section = sections.findLast(item => item.getBoundingClientRect().top <= pageLine);
+  const atBottom = scrollRange > 0 && scrollTop >= scrollRange - 2;
+  const sectionId = atBottom ? contact.id : section?.id;
+  const chapter = chapters.findLast(item => item.getBoundingClientRect().top <= chapterLine) ?? chapters[0];
+
+  root.style.setProperty('--page-progress', scrollRange > 0 ? Math.min(1, Math.max(0, scrollTop / scrollRange)) : 0);
+  hero.style.setProperty('--terrain-shift', reduceMotion.matches ? '0px' : Math.min(34, Math.max(0, scrollTop * 0.09)) + 'px');
+
+  if (sectionId !== currentSection) {
+    currentSection = sectionId;
+    markCurrent(navLinks, sectionId);
+  }
+  if (chapter.id !== currentChapter) {
+    currentChapter = chapter.id;
+    markCurrent(projectLinks, currentChapter);
+    for (const plate of plates) plate.classList.toggle('active', plate.dataset.plate === currentChapter);
+    plateTitle.textContent = chapter.querySelector('h3').textContent;
+    plateCategory.textContent = chapter.dataset.category;
+  }
+}
+
+function requestAtlasFrame() {
+  if (scrollFrame === undefined) scrollFrame = window.requestAnimationFrame(drawAtlas);
+}
+
+root.classList.add('has-atlas');
+drawAtlas();
+window.addEventListener('scroll', requestAtlasFrame, { passive: true });
+window.addEventListener('resize', requestAtlasFrame);
+reduceMotion.addEventListener('change', requestAtlasFrame);
+if ('ResizeObserver' in window) new ResizeObserver(requestAtlasFrame).observe(document.body);
