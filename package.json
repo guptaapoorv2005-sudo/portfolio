@@ -1,0 +1,27 @@
+{
+  "name": "apoorv-gupta-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "typecheck": "tsc --noEmit",
+    "preview": "serve out --listen tcp://127.0.0.1:4175"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "motion": "^12.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "serve": "^14.2.4"
+  }
+}
